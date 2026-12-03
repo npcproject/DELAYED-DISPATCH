@@ -91,3 +91,14 @@ body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15p
 @keyframes fade{from{opacity:0;transform:translateY(8px)}}
 @media(max-width:360px){.sys h1{font-size:28px}.status h2{font-size:30px}.stamp{width:92px;height:92px}.stamp b{font-size:17px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* 寄件按鈕專屬酒紅色 */
+#btn-dispatch {
+  background: #783F46;
+  border-color: #783F46;
+}
+
+#btn-dispatch:hover {
+  background: #65333A;
+  border-color: #65333A;
+}
