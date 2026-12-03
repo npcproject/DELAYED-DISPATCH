@@ -105,63 +105,113 @@ var KEY = 'npc_unclaimed_2026_delayed_receipt_v1';
     }, gap * 3 + 700);
   }
 
-  /* ---- receipt PNG (Canvas，無外部函式庫) ---- */
-  function wrap(ctx, text, x, y, maxW, lh) {
-    var line = '';
+  /* ---- receipt PNG (Canvas，無外部函式庫) ----
+   * 文字全部從頁面 DOM 讀取（改網頁文案，圖片自動同步）。
+   * 先以 render(g, 0) 試算總高度，再依高度建立正式畫布，絕不使用固定高度。 */
+  function q(sel, root) { return (root || document).querySelector(sel); }
+  function txt(el) { return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }
+  function textLines(el) {          // 保留 <br> 的換行
+    if (!el) return [];
+    return Array.prototype.map.call(el.childNodes, function (n) { return n.nodeName === 'BR' ? '\n' : n.textContent; })
+      .join('').split('\n').map(function (l) { return l.trim(); });
+  }
+  function sectionByLabel(label) {
+    var secs = document.querySelectorAll('#view-done section');
+    for (var i = 0; i < secs.length; i++) { var l = q('.lab', secs[i]); if (l && txt(l) === label) return secs[i]; }
+    return null;
+  }
+  function readContent() {
+    var sys = q('.sys'), st = q('#view-done .status'), rec = sectionByLabel('DISPATCH RECEIPT'), note = sectionByLabel('DISPATCH NOTE');
+    var c = {
+      org: textLines(q('.lab', sys)), name: txt(q('h1', sys)), sub: txt(q('.sub', sys)), en: txt(q('.lab.en', sys)), docId: txt(q('.lab.id', sys)),
+      status: txt(q('.lab', st)), title: txt(q('h2', st)), desc: textLines(q('p:last-of-type', st)),
+      stampMain: txt(q('#stamp-done b')), stampSub: txt(q('#stamp-done small')), stampNote: txt(q('#stamp-done em')),
+      recLabel: rec ? txt(q('.lab', rec)) : 'DISPATCH RECEIPT', rows: [],
+      noteLabel: note ? txt(q('.lab', note)) : 'DISPATCH NOTE', notes: [],
+      foot: Array.prototype.map.call(document.querySelectorAll('#view-done .foot p'), txt)
+    };
+    if (rec) Array.prototype.forEach.call(rec.querySelectorAll('.tbl > div'), function (d) { c.rows.push([txt(q('dt', d)), txt(q('dd', d))]); });
+    if (note) Array.prototype.forEach.call(note.querySelectorAll('.note'), function (p) { c.notes.push(textLines(p)); });
+    return c;
+  }
+  function wrapLines(g, text, maxW) {
+    var out = [], line = '';
     text.split('').forEach(function (ch) {
-      if (ctx.measureText(line + ch).width > maxW) { ctx.fillText(line, x, y); y += lh; line = ch; } else line += ch;
+      if (line && g.measureText(line + ch).width > maxW) { out.push(line); line = ch; } else line += ch;
     });
-    ctx.fillText(line, x, y); return y + lh;
+    out.push(line); return out;
+  }
+  var W = 1080, OUT = 60, X = 120, R = W - 120, TOP = 90, BOT = 90;
+  function render(g, H, c) {          // H=0：僅試算；回傳內容結束的 y
+    var cs = getComputedStyle(document.documentElement), v = function (n) { return cs.getPropertyValue(n).trim(); };
+    var SERIF = v('--serif'), MONO = v('--mono'), INK = v('--ink'), SOFT = v('--ink-soft'), LAB = v('--label'), STP = v('--stamp'), LINE = v('--line');
+    var dry = !H, ls = g.letterSpacing !== undefined;
+    function sp(px) { if (ls) g.letterSpacing = px + 'px'; }
+    if (!dry) {
+      g.fillStyle = v('--bg'); g.fillRect(0, 0, W, H);
+      g.fillStyle = v('--paper'); g.fillRect(OUT, OUT, W - OUT * 2, H - OUT * 2);
+      g.strokeStyle = LINE; g.lineWidth = 2; g.strokeRect(OUT, OUT, W - OUT * 2, H - OUT * 2);
+    }
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+    function lab(t, yy, col) { g.fillStyle = col || LAB; g.font = '500 22px ' + MONO; sp(5); g.fillText(t, X, yy); sp(0); }
+    function rule(yy) { g.fillStyle = LINE; g.fillRect(X, yy, R - X, 2); }
+    var y = OUT + TOP + 20;
+    c.org.forEach(function (l, i) { lab(l, y + i * 34); }); y += (c.org.length - 1) * 34;
+    g.fillStyle = INK; g.font = '700 76px ' + SERIF; sp(10); g.fillText(c.name, X, y + 110); sp(0); y += 110;
+    g.font = '500 26px ' + SERIF; g.fillText(c.sub, X, y + 55); lab(c.en, y + 92, SOFT); y += 92;
+    rule(y + 50); y += 120;
+    // 狀態區
+    lab(c.status, y, STP);
+    g.fillStyle = INK; g.font = '700 84px ' + SERIF; g.fillText(c.title, X, y + 100);
+    g.font = '500 28px ' + SERIF; var dy = y + 160;
+    c.desc.forEach(function (l) { g.fillText(l, X, dy); dy += 46; });
+    g.save(); g.translate(R - 105, y + 120); g.rotate(-0.16); g.strokeStyle = STP; g.fillStyle = STP; g.lineWidth = 4;
+    g.beginPath(); g.arc(0, 0, 100, 0, 7); g.stroke(); g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, 86, 0, 7); g.stroke();
+    g.textAlign = 'center'; g.font = '700 42px ' + SERIF; g.fillText(c.stampMain, 0, 8); g.font = '500 16px ' + MONO; g.fillText(c.stampSub, 0, 36);
+    g.font = '12px ' + SERIF; g.fillText(c.stampNote, 0, 58); g.restore(); g.textAlign = 'left';
+    y = Math.max(dy - 46 + 50, y + 260); rule(y); y += 70;
+    // 收據表
+    lab(c.recLabel, y); y += 24; g.fillStyle = INK; g.fillRect(X, y, R - X, 2);
+    c.rows.forEach(function (r) {
+      g.font = (r[0] === '寄件日期' ? '600 30px ' + MONO : '600 28px ' + SERIF);
+      var vl = wrapLines(g, r[1], R - X - 300), y0 = y + 62;
+      g.fillStyle = SOFT; g.font = '24px ' + SERIF; g.fillText(r[0], X, y0);
+      g.fillStyle = INK; g.textAlign = 'right'; g.font = (r[0] === '寄件日期' ? '600 30px ' + MONO : '600 28px ' + SERIF);
+      vl.forEach(function (l, i) { g.fillText(l, R, y0 + i * 40); }); g.textAlign = 'left';
+      y = y0 + (vl.length - 1) * 40; g.fillStyle = LINE; g.fillRect(X, y + 20, R - X, 1.5);
+    });
+    y += 90; lab(c.noteLabel, y); y += 14;
+    g.fillStyle = INK; g.font = '26px ' + SERIF;
+    c.notes.forEach(function (p, pi) {
+      p.forEach(function (l) { wrapLines(g, l, R - X).forEach(function (w) { y += 48; g.fillText(w, X, y); }); });
+      y += 22;
+    });
+    y += 40; rule(y); y += 40;
+    var id = 'NPC-UNC-2026-DLY', bx = X; g.fillStyle = INK;
+    for (var i = 0; i < id.length * 3; i++) { var w2 = 2 * (1 + ((id.charCodeAt(i % id.length) + i * 7) % 3)); if (i % 2 === 0) g.fillRect(bx, y, w2, 44); bx += w2 + 2; }
+    g.fillStyle = SOFT; g.font = '500 18px ' + MONO; g.fillText(c.docId, X, y + 78);
+    g.textAlign = 'center'; g.fillStyle = INK; g.font = '600 24px ' + SERIF; g.fillText(c.foot[1] || '', W / 2, y + 140);
+    g.fillStyle = LAB; g.font = '500 18px ' + MONO; g.fillText(c.foot[2] || '', W / 2, y + 176); g.textAlign = 'left';
+    return y + 176;
   }
   function drawReceipt() {
-    var W = 1080, H = 1960, c = document.createElement('canvas'); c.width = W; c.height = H;
-    var g = c.getContext('2d'), cs = getComputedStyle(document.documentElement);
-    var v = function (n) { return cs.getPropertyValue(n).trim(); };
-    var SERIF = v('--serif'), MONO = v('--mono'), INK = v('--ink'), SOFT = v('--ink-soft'), LAB = v('--label'), STP = v('--stamp'), LINE = v('--line');
-    g.fillStyle = v('--bg'); g.fillRect(0, 0, W, H);
-    g.fillStyle = v('--paper'); g.fillRect(60, 60, W - 120, H - 120);
-    g.strokeStyle = LINE; g.lineWidth = 2; g.strokeRect(60, 60, W - 120, H - 120);
-    var X = 120, R = W - 120, y = 150;
-    g.textBaseline = 'alphabetic';
-    function lab(t, yy, col) { g.fillStyle = col || LAB; g.font = '500 22px ' + MONO; if (g.letterSpacing !== undefined) g.letterSpacing = '5px'; g.fillText(t, X, yy); if (g.letterSpacing !== undefined) g.letterSpacing = '0px'; }
-    lab('NPC project', y); lab('UNCLAIMED 2026', y + 34);
-    g.fillStyle = INK; g.font = '700 76px ' + SERIF; if (g.letterSpacing !== undefined) g.letterSpacing = '10px'; g.fillText('遺憾滯留所', X, y + 140); if (g.letterSpacing !== undefined) g.letterSpacing = '0px';
-    g.font = '500 26px ' + SERIF; g.fillText('貨件處理系統', X, y + 195);
-    lab('DELIVERY MANAGEMENT SYSTEM', y + 232, SOFT);
-    y += 290; g.fillStyle = LINE; g.fillRect(X, y, R - X, 2); y += 70;
-    lab('DISPATCH COMPLETED', y, STP);
-    g.fillStyle = INK; g.font = '700 84px ' + SERIF; g.fillText('已完成寄件', X, y + 100);
-    g.font = '500 28px ' + SERIF; g.fillText('本件貨物已離開本站。', X, y + 160);
-    // stamp
-    g.save(); g.translate(R - 105, y + 100); g.rotate(-0.16); g.strokeStyle = STP; g.fillStyle = STP; g.lineWidth = 4;
-    g.beginPath(); g.arc(0, 0, 100, 0, 7); g.stroke(); g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, 86, 0, 7); g.stroke();
-    g.textAlign = 'center'; g.font = '700 42px ' + SERIF; g.fillText('已寄出', 0, 8); g.font = '500 16px ' + MONO; g.fillText('DISPATCHED', 0, 36); g.restore();
-    g.textAlign = 'left';
-    y += 230; g.fillStyle = LINE; g.fillRect(X, y, R - X, 2); y += 60;
-    lab('DISPATCH RECEIPT', y); y += 24; g.fillStyle = INK; g.fillRect(X, y, R - X, 2);
-    [['受理單位', '遺憾滯留所'], ['貨件類型', '情感申報貨件'], ['原始處理方式', '延後寄出'], ['最終處理方式', '自主寄出'], ['寄件人', '收據持有人'],
-     ['寄件日期', record.date], ['目的地', '未指定'], ['目前狀態', '已離開本站'], ['後續處理', '不再追蹤']].forEach(function (r) {
-      y += 62; g.fillStyle = SOFT; g.font = '24px ' + SERIF; g.fillText(r[0], X, y);
-      g.fillStyle = INK; g.textAlign = 'right'; g.font = (r[0] === '寄件日期' ? '600 30px ' + MONO : '600 28px ' + SERIF); g.fillText(r[1], R, y); g.textAlign = 'left';
-      g.fillStyle = LINE; g.fillRect(X, y + 20, R - X, 1.5);
-    });
-    y += 90; lab('DISPATCH NOTE', y); y += 20;
-    g.fillStyle = INK; g.font = '26px ' + SERIF;
-    NOTE.forEach(function (l) { y += l ? 48 : 22; if (l) g.fillText(l, X, y); });
-    y += 70; g.fillStyle = LINE; g.fillRect(X, y, R - X, 2);
-    // barcode
-    var id = 'NPC-UNC-2026-DLY', bx = X; g.fillStyle = INK; y += 40;
-    for (var i = 0; i < id.length * 3; i++) { var w = 2 * (1 + ((id.charCodeAt(i % id.length) + i * 7) % 3)); if (i % 2 === 0) g.fillRect(bx, y, w, 44); bx += w + 2; }
-    g.fillStyle = SOFT; g.font = '500 18px ' + MONO; g.fillText('DOC-ID  NPC-UNC-2026-DLY', X, y + 78);
-    g.textAlign = 'center'; g.fillStyle = INK; g.font = '600 24px ' + SERIF; g.fillText('2026《無人簽收 UNCLAIMED》', W / 2, y + 140);
-    g.fillStyle = LAB; g.font = '500 18px ' + MONO; g.fillText('END OF RECORD', W / 2, y + 176);
-    return c;
+    var c = readContent(), t = document.createElement('canvas'); t.width = W; t.height = 10;
+    var endY = render(t.getContext('2d'), 0, c);
+    var H = Math.ceil(endY + BOT + OUT);          // 底部留白 = 頂部留白
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    render(cv.getContext('2d'), H, c);
+    return cv;
   }
   function closePreview() { $('preview').hidden = true; if (lastFocus) lastFocus.focus(); }
   function saveReceipt() {
     if (!record) return;
     lastFocus = document.activeElement;
+    var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+    ready.then(function () { saveReceiptNow(); }, function () { saveReceiptNow(); });
+  }
+  function saveReceiptNow() {
     var c = drawReceipt(), img = $('pv-img'), dl = $('pv-dl');
+    img.style.cssText = 'display:block;width:100%;height:auto;max-height:none;object-fit:fill'; // 等比例完整顯示，視窗本身可捲動
     var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     function show(url) {
       img.src = url; dl.href = url; dl.download = 'UNCLAIMED_dispatch_receipt_' + record.date.replace(/\./g, '') + '.png';
