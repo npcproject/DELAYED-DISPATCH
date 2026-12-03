@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>遺憾滯留所｜貨件暫存收據 UNCLAIMED 2026</title>
+<link rel="stylesheet" href="receipt.css">
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<div id="boot" class="boot" role="status"><span>正在調閱貨件紀錄……</span><div class="bar"><b></b></div></div>
+
+<main class="sheet" id="sheet" hidden>
+  <header class="sys">
+    <p class="lab">NPC project<br>UNCLAIMED 2026</p>
+    <h1>遺憾滯留所</h1>
+    <p class="sub">貨件處理系統</p>
+    <p class="lab en">DELIVERY MANAGEMENT SYSTEM</p>
+    <svg id="barcode" class="barcode" height="26" aria-hidden="true"></svg>
+    <p class="lab id">DOC-ID　NPC-UNC-2026-DLY</p>
+  </header>
+
+  <!-- ===== PENDING VIEW ===== -->
+  <div id="view-pending" class="view">
+    <section class="status r">
+      <p class="lab"><span class="lamp"></span>AWAITING DISPATCH</p>
+      <h2>貨件暫存中</h2>
+      <p>本件貨物尚未寄出，<br>目前由本站暫時保管。</p>
+      <div class="stamp pend" aria-hidden="true"><b>暫存中</b><small>IN STORAGE</small><em>遺憾滯留所 / 保管窗口</em></div>
+    </section>
+
+    <section class="r">
+      <p class="lab">STORAGE RECEIPT</p>
+      <dl class="tbl">
+        <div><dt>受理單位</dt><dd>遺憾滯留所</dd></div>
+        <div><dt>貨件類型</dt><dd>情感申報貨件</dd></div>
+        <div><dt>處理方式</dt><dd>延後寄出</dd></div>
+        <div><dt>寄件人</dt><dd>收據持有人</dd></div>
+        <div><dt>目的地</dt><dd>未指定</dd></div>
+        <div><dt>目前狀態</dt><dd>暫存中</dd></div>
+        <div><dt>暫存期限</dt><dd>無期限</dd></div>
+        <div><dt>預計寄出日期</dt><dd>由寄件人決定</dd></div>
+        <div><dt>保管費用</dt><dd>無</dd></div>
+      </dl>
+    </section>
+
+    <section class="r">
+      <p class="lab">PROCESSING HISTORY</p>
+      <ol class="tl" id="tl-pending"></ol>
+    </section>
+
+    <section class="r">
+      <p class="lab">STORAGE NOTE</p>
+      <p class="note">有些東西不需要今天處理完。<br>有些告別，也沒有規定期限。</p>
+      <p class="note">在您準備好之前，<br>本站不會擅自處理這件貨物。</p>
+      <p class="note">您可以繼續保留它，<br>也可以在任何一天，回來完成寄件。</p>
+    </section>
+
+    <section class="r act">
+      <p class="lab">DISPATCH REQUEST</p>
+      <button id="btn-dispatch" class="btn" type="button"><span>我想現在寄出了</span><small>READY TO DISPATCH</small></button>
+      <p class="fine">本站不會催促寄件，請依照自己的時間完成作業。</p>
+    </section>
+
+    <section class="r">
+      <p class="lab">NOTICE</p>
+      <p class="note sm">本收據無使用期限。<br>即使滯留所已停止營業，<br>您的寄件權利仍然有效。</p>
+      <p class="note sm">我們不會催促您，<br>也不會擅自處理您的貨件。</p>
+      <p class="note sm">等到您準備好的那一天，<br>歡迎再次回來。</p>
+    </section>
+
+    <footer class="foot"><p>NPC project</p><p>2026《無人簽收 UNCLAIMED》</p><p class="lab">RECORD REMAINS OPEN</p></footer>
+  </div>
+
+  <!-- ===== DONE VIEW ===== -->
+  <div id="view-done" class="view" hidden>
+    <section class="status r">
+      <p class="lab done"><span class="lamp off"></span>DISPATCH COMPLETED</p>
+      <h2>已完成寄件</h2>
+      <p>本件貨物已離開本站。</p>
+      <div class="stamp done" id="stamp-done" aria-hidden="true"><b>已寄出</b><small>DISPATCHED</small><em>遺憾滯留所 / 寄件窗口</em></div>
+    </section>
+
+    <section class="r">
+      <p class="lab">DISPATCH RECEIPT</p>
+      <dl class="tbl">
+        <div><dt>受理單位</dt><dd>遺憾滯留所</dd></div>
+        <div><dt>貨件類型</dt><dd>情感申報貨件</dd></div>
+        <div><dt>原始處理方式</dt><dd>延後寄出</dd></div>
+        <div><dt>最終處理方式</dt><dd>自主寄出</dd></div>
+        <div><dt>寄件人</dt><dd>收據持有人</dd></div>
+        <div><dt>寄件日期</dt><dd class="mono" id="out-date">----.--.--</dd></div>
+        <div><dt>目的地</dt><dd>未指定</dd></div>
+        <div><dt>目前狀態</dt><dd>已離開本站</dd></div>
+        <div><dt>後續處理</dt><dd>不再追蹤</dd></div>
+      </dl>
+    </section>
+
+    <section class="r">
+      <p class="lab">PROCESSING HISTORY</p>
+      <ol class="tl" id="tl-done"></ol>
+    </section>
+
+    <section class="r">
+      <p class="lab">DISPATCH NOTE</p>
+      <p class="note">謝謝您再次回到這裡。</p>
+      <p class="note">我們不知道這件貨物在您心中停留了多久，<br>也不知道您是在怎樣的一天，<br>決定完成這次寄件。</p>
+      <p class="note">但現在，<br>本件貨物已正式離開本站。</p>
+      <p class="note">至於接下來的路，<br>就不必再由您負責追蹤了。</p>
+      <p class="note strong">這一次，我們就送到這裡。</p>
+    </section>
+
+    <section class="r act">
+      <button id="btn-save" class="btn ghost" type="button"><span>保存寄件收據</span><small>SAVE RECEIPT</small></button>
+      <p class="fine" id="warn-storage" hidden>此瀏覽器無法保留寄件紀錄，本次紀錄可能無法保存，請務必儲存收據圖片。</p>
+    </section>
+
+    <section class="r">
+      <p class="lab">NOTICE</p>
+      <p class="note sm">本收據為貨件處理完成之憑證。</p>
+      <p class="note sm">本站不再追蹤貨件去向，<br>亦不另行通知抵達結果。</p>
+      <p class="note sm">感謝您使用本所的寄件服務。</p>
+    </section>
+
+    <footer class="foot"><p>NPC project</p><p>2026《無人簽收 UNCLAIMED》</p><p class="lab">END OF RECORD</p></footer>
+  </div>
+
+  <p class="legal">寄件紀錄儲存於目前使用的瀏覽器。更換裝置、瀏覽器或清除網站資料可能導致紀錄遺失，建議妥善保存數位寄件收據。<br>本網站為展覽敘事體驗，並非實際貨物保管或物流追蹤服務。</p>
+</main>
+
+<!-- Confirm dialog -->
+<div id="modal" class="overlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-t">
+    <p class="lab">DISPATCH CONFIRMATION</p>
+    <h3 id="dlg-t">寄件確認</h3>
+    <p>您確定要於今日寄出這件貨物嗎？</p>
+    <p class="fine">本站並無最晚寄件期限，<br>您仍可選擇繼續暫存。</p>
+    <button id="btn-yes" class="btn" type="button">是的，就今天吧。</button>
+    <button id="btn-no" class="btn ghost" type="button">再替我保管一下。</button>
+  </div>
+</div>
+
+<!-- Processing -->
+<div id="proc" class="overlay solid" hidden role="status" aria-live="polite">
+  <div class="dialog flat">
+    <p class="lab">PROCESSING</p>
+    <p id="proc-text" class="proc-text">正在受理寄件指示……</p>
+    <div class="bar"><b id="proc-bar"></b></div>
+  </div>
+</div>
+
+<!-- Receipt image preview -->
+<div id="preview" class="overlay" hidden>
+  <div class="dialog pv" role="dialog" aria-modal="true" aria-label="收據圖片">
+    <p class="lab">RECEIPT IMAGE</p>
+    <img id="pv-img" alt="寄件收據">
+    <p class="fine" id="pv-hint">請長按圖片，選擇「加入照片」或「儲存圖片」。</p>
+    <a id="pv-dl" class="btn" download="UNCLAIMED_dispatch_receipt.png">下載 PNG</a>
+    <button id="pv-close" class="btn ghost" type="button">關閉</button>
+  </div>
+</div>
+<script src="delayed.js"></script>
+</body>
+</html>
